@@ -28,6 +28,13 @@ body:not(.edit) #tools,body:not(.edit) #tuning,body:not(.edit) #turn,body:not(.e
 .dock button[aria-pressed=true],.dock button[aria-pressed=true]:hover{color:#fff;background:rgba(255,255,255,.14)}
 .dock .sep{display:none}
 #seasons{--ease:cubic-bezier(.32,.72,0,1);--dur:.46s;position:absolute;left:50%;bottom:clamp(40px,8vh,96px);transform:translateX(-50%);z-index:7;display:flex;gap:2px;padding:4px;border-radius:999px;background:rgba(10,20,32,.34);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#splash{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 35%,#16213a,#0b1424 70%);transition:opacity .7s cubic-bezier(.23,1,.32,1),visibility 0s linear .7s}
+#splash i{width:9px;height:9px;border-radius:50%;background:#fff6dd;box-shadow:0 0 14px 4px rgba(255,190,90,.55),0 0 46px 14px rgba(255,160,60,.18);animation:splash-breathe 1.6s ease-in-out infinite}
+@keyframes splash-breathe{0%,100%{transform:scale(.8);opacity:.55}50%{transform:scale(1.15);opacity:1}}
+.ready #splash{opacity:0;visibility:hidden}
+.embed #splash{display:none}.embed:not(.ready),.embed:not(.ready) body{background:transparent}.embed:not(.ready) #seasons{opacity:0}
+#seasons{transition:opacity .5s ease}
+@media (prefers-reduced-motion:reduce){#splash i{animation:none;opacity:.8}}
 body.cur-on #world,body.cur-on #world:active{cursor:none!important}
 .embed .nameplate,.embed .hint,.embed #message,.embed .message,.embed #sound{display:none!important}.embed,.embed body{overscroll-behavior:auto!important}
 #seasons .pill{position:absolute;left:4px;top:4px;bottom:4px;width:40px;border-radius:999px;background:rgba(255,255,255,.15);pointer-events:none;transition:transform var(--dur) var(--ease),width var(--dur) var(--ease)}
@@ -3255,7 +3262,7 @@ span.dialkit-version-thumb-label {
 .dialkit-panel[data-position="top-right"]{top:max(18px,3.2vh);right:max(16px,2vw)}.dialkit-panel{max-width:calc(100vw - 28px)} @media(max-height:540px){.dialkit-panel{max-height:calc(100dvh - 80px)}}
 </style>
 </head>
-<body>
+<body><div id="splash" aria-hidden="true"><i></i></div>
 <canvas id="world" tabindex="0" aria-label="Four Seasons Isle, a floating island that changes with the seasons. Drag or use the arrow keys to orbit, double-click to move closer, Shift-drag or two fingers to pan, scroll or plus and minus to zoom. Keys 1 to 8 touch the goose, doe, koi, swallow, butterfly, cherry tree, kingfisher and fawn. Home returns to the front."></canvas>
 <img id="poster" hidden alt="Four Seasons Isle in 3D"><img id="original" hidden alt="Original concept composition">
 <header class="nameplate"><h1>Four Seasons Isle</h1><small id="riverStop" role="status" aria-live="polite" hidden></small></header>
@@ -16622,13 +16629,13 @@ function makeSeasons(ctx,sky){
     vegetation();ctx.seasons=makeSeasons(ctx,sky);controls();
     world.updateMatrixWorld(true);ctx.ticks.forEach(f=>f(0,0));sky.daylight(sun);
     resize();running=true;
-    window.__glen={ctx,scene,camera,renderer,sky,lens,pose,target,frameAt,render,go,dial,pick,greet,inspectPoint,riverWalk,toggleWalk,get walking(){return !!walking;}};window.glenReady=true;
+    window.__glen={ctx,scene,camera,renderer,sky,lens,pose,target,frameAt,render,go,dial,pick,greet,inspectPoint,riverWalk,toggleWalk,get walking(){return !!walking;}};window.glenReady=true;requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.add('ready')));   // 第一帧画好后再撤加载画面
     message.hidden=true;render();requestAnimationFrame(tick);
     window.addEventListener('resize',resize);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resize).observe(canvas);
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();running=false;notice('Restoring the 3D view…',Infinity);});
     canvas.addEventListener('webglcontextrestored',()=>location.reload(),{once:true});
   }
-  try{init();}catch(err){fail(err);}
+  requestAnimationFrame(()=>setTimeout(()=>{try{init();}catch(err){fail(err);}},0));   // 先让加载画面画出来，再建场景
 })();
 </script>
 </body></html>
