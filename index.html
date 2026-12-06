@@ -32,7 +32,7 @@ body:not(.edit) #tools,body:not(.edit) #tuning,body:not(.edit) #turn,body:not(.e
 #splash i{width:9px;height:9px;border-radius:50%;background:#fff6dd;box-shadow:0 0 14px 4px rgba(255,190,90,.55),0 0 46px 14px rgba(255,160,60,.18);animation:splash-breathe 1.6s ease-in-out infinite}
 @keyframes splash-breathe{0%,100%{transform:scale(.8);opacity:.55}50%{transform:scale(1.15);opacity:1}}
 .ready #splash{opacity:0;visibility:hidden}
-.embed #splash{display:none}.embed:not(.ready),.embed:not(.ready) body{background:transparent}.embed:not(.ready) #seasons{opacity:0}
+.embed #splash,.embed #seasons{display:none!important}.embed:not(.ready),.embed:not(.ready) body{background:transparent}.embed:not(.ready) #seasons{opacity:0}
 #seasons{transition:opacity .5s ease}
 @media (prefers-reduced-motion:reduce){#splash i{animation:none;opacity:.8}}
 body.cur-on #world,body.cur-on #world:active{cursor:none!important}
@@ -16324,7 +16324,11 @@ function makeSeasons(ctx,sky,start='spring'){
 (function(){
   const $=id=>document.getElementById(id),canvas=$('world'),message=$('message'),poster=$('poster'),original=$('original');
   const EMBED=new URLSearchParams(location.search).has('embed');                   // 作品集卡片里的嵌入版
-  if(EMBED){document.documentElement.classList.add('embed');}
+  if(EMBED){document.documentElement.classList.add('embed');
+    const stop=e=>e.stopPropagation();                                              // 在最外层先拦下，按下/松开不再传给岛（不拖动、不点动物）
+    for(const t of ['pointerdown','pointerup','mouseup','dblclick','touchstart','touchend','contextmenu'])addEventListener(t,stop,true);
+    addEventListener('mousedown',e=>{e.stopPropagation();e.preventDefault();},true);
+    addEventListener('click',e=>{e.stopPropagation();e.preventDefault();open(location.origin+location.pathname,'_blank','noopener');},true);}
   const compare=$('compare'),tuner=$('tuner'),panel=$('tuning'),tip=$('tip'),sound=makeSound();window.__sound=sound;
   if(/[?&]edit\b/.test(location.search))document.body.classList.add('edit');
   original.src=window.glenReference;
