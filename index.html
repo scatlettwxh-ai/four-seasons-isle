@@ -16161,7 +16161,7 @@ function makeSound(){
   return {start,play,setMuted,setMusic,setSfx,setSeason,MUSIC,SFX,get muted(){return muted},get context(){return ac},get musicId(){return musicId},get sfxId(){return sfxId}};
 }
 
-function makeSeasons(ctx,sky){
+function makeSeasons(ctx,sky,start='spring'){
   // 四个季节各是一组参数；切换时所有参数在一秒多里平滑过渡。
   //   春 spring：大树是新绿的叶子，草色鲜嫩，零星飘几片嫩叶
   //   夏 summer：大树开满花（就是原来的樱花），草地上有野花，花瓣飘落，萤火虫
@@ -16278,7 +16278,7 @@ function makeSeasons(ctx,sky){
   const EASE_IO=bezier(.65,0,.35,1),EASE_OUT=bezier(.23,1,.32,1),DUR=2.6;                 // 缓入缓出（比 .77,0,.175,1 柔一点，颜色变化用它不抢）、强缓出；整段秒数
   const STAGED={count:1,leaf:1,maple:1,flowers:1,bare:1,meadow:1};                        // 这些是"长出来/退下去"的东西，分先后
   // 当前值从春天开始，朝目标季节过渡
-  let name='spring',goal=SEASONS.spring,frame=0,settled=true,lastBreeze=-1,prog=1;
+  let name=start,goal=SEASONS[start],frame=0,settled=true,lastBreeze=-1,prog=1;
   const from={};
   const cur={};for(const k of NUM)cur[k]=goal[k];for(const k of COL)cur[k]=goal[k].clone();
   const hex=c=>'#'+new THREE.Color().setRGB(Math.min(1,c.r),Math.min(1,c.g),Math.min(1,c.b)).getHexString();
@@ -16317,7 +16317,7 @@ function makeSeasons(ctx,sky){
     }
     if(next==='summer')setTimeout(()=>{if(ctx.season==='summer'&&ctx.releaseSwarm&&ctx.releaseSwarm()&&ctx.sound)ctx.sound.play('swarm');},1600); // 夏夜：切过来一会儿后萤火虫飞出来
   }
-  ctx.season='spring';for(const d of drifting)d.mesh.geometry=dropFor.spring;apply(true);
+  ctx.season=start;for(const d of drifting)d.mesh.geometry=dropFor[start]||d.petal;apply(true);
   return {set,get name(){return name;},names:Object.keys(SEASONS)};
 }
 
@@ -16516,6 +16516,7 @@ function makeSeasons(ctx,sky){
     const seasonNav=document.getElementById('seasons'),pill=seasonNav.querySelector('.pill');
     const placePill=()=>{let x=0;for(const b of seasonBtns){const on=b.getAttribute('aria-pressed')==='true',lbl=b.querySelector('.lbl'),w=40+(on?7+lbl.scrollWidth:0);
         b.style.setProperty('--w',lbl.scrollWidth+'px');if(on){pill.style.width=w+'px';pill.style.transform='translateX('+x+'px)';}x+=w+2;}};
+    seasonBtns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.season===ctx.seasons.name)));sound.setSeason(ctx.seasons.name);
     placePill();requestAnimationFrame(()=>requestAnimationFrame(()=>seasonNav.classList.remove('fresh')));if(document.fonts&&document.fonts.ready)document.fonts.ready.then(placePill);
     seasonBtns.forEach(b=>b.onclick=()=>{if(b.getAttribute('aria-pressed')==='true')return;seasonBtns.forEach(o=>{o.setAttribute('aria-pressed',String(o===b));o.classList.remove('play');});placePill();void b.offsetWidth;b.classList.add('play');ctx.seasons.set(b.dataset.season);sound.play('season');sound.setSeason(b.dataset.season);});
     const soundBtn=$('sound'),showSound=()=>soundBtn.setAttribute('aria-pressed',String(!sound.muted));showSound();
@@ -16626,7 +16627,7 @@ function makeSeasons(ctx,sky){
         const anchor=ctx.tarnSurface.worldToLocal(ctx.headwater.center.clone());
       }
     }else trail.hidden=true;
-    vegetation();ctx.seasons=makeSeasons(ctx,sky);controls();
+    vegetation();ctx.seasons=makeSeasons(ctx,sky,EMBED?'summer':'spring');controls();
     world.updateMatrixWorld(true);ctx.ticks.forEach(f=>f(0,0));sky.daylight(sun);
     resize();running=true;
     window.__glen={ctx,scene,camera,renderer,sky,lens,pose,target,frameAt,render,go,dial,pick,greet,inspectPoint,riverWalk,toggleWalk,get walking(){return !!walking;}};window.glenReady=true;requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.add('ready')));   // 第一帧画好后再撤加载画面
@@ -16635,7 +16636,8 @@ function makeSeasons(ctx,sky){
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();running=false;notice('Restoring the 3D view…',Infinity);});
     canvas.addEventListener('webglcontextrestored',()=>location.reload(),{once:true});
   }
-  requestAnimationFrame(()=>setTimeout(()=>{try{init();}catch(err){fail(err);}},0));   // 先让加载画面画出来，再建场景
+  {let started=false;const go=()=>{if(started)return;started=true;try{init();}catch(err){fail(err);}};
+   requestAnimationFrame(()=>setTimeout(go,0));setTimeout(go,400);}   // 先让加载画面画出来再建场景；后台标签页不跑动画帧，400ms 后兜底照样开始
 })();
 </script>
 </body></html>
