@@ -29,6 +29,7 @@ body:not(.edit) #tools,body:not(.edit) #tuning,body:not(.edit) #turn,body:not(.e
 .dock .sep{display:none}
 #seasons{--ease:cubic-bezier(.32,.72,0,1);--dur:.46s;position:absolute;left:50%;bottom:clamp(40px,8vh,96px);transform:translateX(-50%);z-index:7;display:flex;gap:2px;padding:4px;border-radius:999px;background:rgba(10,20,32,.34);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 body.cur-on #world,body.cur-on #world:active{cursor:none!important}
+.embed .nameplate,.embed .hint,.embed #message,.embed .message,.embed #sound{display:none!important}.embed,.embed body{overscroll-behavior:auto!important}
 #seasons .pill{position:absolute;left:4px;top:4px;bottom:4px;width:40px;border-radius:999px;background:rgba(255,255,255,.15);pointer-events:none;transition:transform var(--dur) var(--ease),width var(--dur) var(--ease)}
 #seasons.fresh .pill,#seasons.fresh .lbl{transition:none}
 #seasons button{position:relative;font:inherit;font-size:14px;line-height:20px;color:rgba(255,255,255,.7);background:transparent;border:0;padding:7px 12px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;transition:color .2s ease,transform .14s ease-out}
@@ -16315,6 +16316,8 @@ function makeSeasons(ctx,sky){
 
 (function(){
   const $=id=>document.getElementById(id),canvas=$('world'),message=$('message'),poster=$('poster'),original=$('original');
+  const EMBED=new URLSearchParams(location.search).has('embed');                   // 作品集卡片里的嵌入版
+  if(EMBED){document.documentElement.classList.add('embed');}
   const compare=$('compare'),tuner=$('tuner'),panel=$('tuning'),tip=$('tip'),sound=makeSound();window.__sound=sound;
   if(/[?&]edit\b/.test(location.search))document.body.classList.add('edit');
   original.src=window.glenReference;
@@ -16500,7 +16503,7 @@ function makeSeasons(ctx,sky){
       if(!reduced)for(let i=0;i<9;i++){const sp=document.createElement('span'),a=-Math.PI/2+(i-4)*.36+(Math.random()-.5)*.3,r=34+Math.random()*30; // 火星朝上方扇形迸开
         sp.className='spark';sp.style.setProperty('--dx',Math.cos(a)*r+'px');sp.style.setProperty('--dy',Math.sin(a)*r+'px');sp.style.animationDelay=Math.random()*.08+'s';b.appendChild(sp);setTimeout(()=>sp.remove(),950);}
     };
-    window.addEventListener('pointerdown',()=>sound.start(),true);window.addEventListener('keydown',()=>sound.start(),true); // 第一次按下才允许出声
+    if(!EMBED)window.addEventListener('pointerdown',()=>sound.start(),true);if(!EMBED)window.addEventListener('keydown',()=>sound.start(),true); // 第一次按下才允许出声；嵌入版不出声
     const seasonBtns=[...document.querySelectorAll('#seasons button[data-season]')];
     // 滑动的选中底：位置和宽度是算出来的（收起的按钮一样宽，选中的多出文字那一段），和文字展开用同一条曲线，所以全程贴合
     const seasonNav=document.getElementById('seasons'),pill=seasonNav.querySelector('.pill');
@@ -16558,7 +16561,7 @@ function makeSeasons(ctx,sky){
     canvas.addEventListener('pointerup',e=>end(e));canvas.addEventListener('pointercancel',e=>end(e,true));
     canvas.addEventListener('lostpointercapture',e=>{if(pointers.has(e.pointerId))end(e,true);});
     canvas.addEventListener('contextmenu',e=>e.preventDefault());
-    canvas.addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.exp(-clamp(e.deltaY,-180,180)*.00155));},{passive:false});
+    canvas.addEventListener('wheel',e=>{if(EMBED)return;e.preventDefault();zoomBy(Math.exp(-clamp(e.deltaY,-180,180)*.00155));},{passive:false});
     canvas.addEventListener('keydown',e=>{
       if(e.metaKey||e.ctrlKey||e.altKey)return;
       if(/^[1-8]$/.test(e.key)){const label=['白鹅','小鹿','锦鲤','飞鸟','蝴蝶','临水花树','翠鸟','幼鹿'][+e.key-1];greet(ctx.taps.find(i=>i.label===label&&visible(i.root)));e.preventDefault();return;}
