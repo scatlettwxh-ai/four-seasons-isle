@@ -29,12 +29,18 @@ body:not(.edit) #tools,body:not(.edit) #tuning,body:not(.edit) #turn,body:not(.e
 .dock .sep{display:none}
 #seasons{--ease:cubic-bezier(.32,.72,0,1);--dur:.46s;position:absolute;left:50%;bottom:clamp(40px,8vh,96px);transform:translateX(-50%);z-index:7;display:flex;gap:2px;padding:4px;border-radius:999px;background:rgba(10,20,32,.34);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 #splash{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 35%,#16213a,#0b1424 70%);transition:opacity .7s cubic-bezier(.23,1,.32,1),visibility 0s linear .7s}
-#splash i{width:9px;height:9px;border-radius:50%;background:#fff6dd;box-shadow:0 0 14px 4px rgba(255,190,90,.55),0 0 46px 14px rgba(255,160,60,.18);animation:splash-breathe 1.6s ease-in-out infinite}
-@keyframes splash-breathe{0%,100%{transform:scale(.8);opacity:.55}50%{transform:scale(1.15);opacity:1}}
+#splash .load{display:grid;justify-items:center;gap:14px}
+#splash .ttl{font-size:11px;letter-spacing:.42em;text-transform:uppercase;color:rgba(237,242,231,.62);margin-right:-.42em}
+#splash .bar{position:relative;width:min(220px,52vw);height:2px;border-radius:2px;background:rgba(255,255,255,.08);container-type:inline-size}
+#splash .fill{position:absolute;inset:0;border-radius:2px;transform-origin:0 50%;transform:scaleX(0);overflow:hidden;background:linear-gradient(90deg,rgba(255,170,70,.15),rgba(255,196,110,.75) 70%,#fff3d6);transition:transform 1.1s cubic-bezier(.23,1,.32,1)}
+#splash .fill::after{content:'';position:absolute;inset:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:bar-shine 1.4s linear infinite}
+#splash .head{position:absolute;left:0;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff6dd;box-shadow:0 0 10px 3px rgba(255,190,90,.65),0 0 30px 9px rgba(255,160,60,.22);transition:transform 1.1s cubic-bezier(.23,1,.32,1)}
+#splash .pct{font-size:11px;letter-spacing:.12em;color:rgba(237,242,231,.45);font-variant-numeric:tabular-nums}
+@keyframes bar-shine{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 .ready #splash{opacity:0;visibility:hidden}
 .embed #splash,.embed #seasons{display:none!important}.embed:not(.ready),.embed:not(.ready) body{background:transparent}.embed:not(.ready) #seasons{opacity:0}
 #seasons{transition:opacity .5s ease}
-@media (prefers-reduced-motion:reduce){#splash i{animation:none;opacity:.8}}
+@media (prefers-reduced-motion:reduce){#splash .fill::after{animation:none}#splash .fill,#splash .head{transition-duration:.2s}}
 body.cur-on #world,body.cur-on #world:active{cursor:none!important}
 .embed .nameplate,.embed .hint,.embed #message,.embed .message,.embed #sound{display:none!important}.embed,.embed body{overscroll-behavior:auto!important}
 #seasons .pill{position:absolute;left:4px;top:4px;bottom:4px;width:40px;border-radius:999px;background:rgba(255,255,255,.15);pointer-events:none;transition:transform var(--dur) var(--ease),width var(--dur) var(--ease)}
@@ -3262,7 +3268,7 @@ span.dialkit-version-thumb-label {
 .dialkit-panel[data-position="top-right"]{top:max(18px,3.2vh);right:max(16px,2vw)}.dialkit-panel{max-width:calc(100vw - 28px)} @media(max-height:540px){.dialkit-panel{max-height:calc(100dvh - 80px)}}
 </style>
 </head>
-<body><div id="splash" aria-hidden="true"><i></i></div>
+<body><div id="splash" aria-hidden="true"><div class="load"><span class="ttl">Four Seasons Isle</span><div class="bar"><span class="fill"></span><span class="head"></span></div><span class="pct">00%</span></div></div>
 <canvas id="world" tabindex="0" aria-label="Four Seasons Isle, a floating island that changes with the seasons. Drag or use the arrow keys to orbit, double-click to move closer, Shift-drag or two fingers to pan, scroll or plus and minus to zoom. Keys 1 to 8 touch the goose, doe, koi, swallow, butterfly, cherry tree, kingfisher and fawn. Home returns to the front."></canvas>
 <img id="poster" hidden alt="Four Seasons Isle in 3D"><img id="original" hidden alt="Original concept composition">
 <header class="nameplate"><h1>Four Seasons Isle</h1><small id="riverStop" role="status" aria-live="polite" hidden></small></header>
@@ -16603,18 +16609,24 @@ function makeSeasons(ctx,sky,start='spring'){
     if(simTime-lastShadow>.32||simTime<(ctx.liveShadowUntil||0)){renderer.shadowMap.needsUpdate=true;lastShadow=simTime;}
     render();if(!message.hidden&&noticeTime<now)message.hidden=true;
   }
-  function init(){
+  async function init(){
+    const t0=performance.now(),marks=[];
+    const frame=()=>new Promise(r=>{let done=false;const f=()=>{if(!done){done=true;r();}};requestAnimationFrame(()=>setTimeout(f,0));setTimeout(f,60);});
+    // 每做完一步：先把进度画到这一步，再让进度条开始往下一步的终点滑（滑动在合成线程上跑，下一步占着主线程时也照样在动）
+    const order=Object.values(P),step=async(p,name)=>{marks.push([name,Math.round(performance.now()-t0)]);progress(p);await frame();const next=order.find(v=>v>p);if(next)progress(next,true);await frame();};
+    progress(P.sky,true);await frame();
     renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
     renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;
     renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.autoClear=false;
     scene=new THREE.Scene();camera=new THREE.OrthographicCamera(-8,8,6,-6,.1,120);
     const world=new THREE.Group();world.name='月下青屿';scene.add(world);
     ctx={world,scene,camera,renderer,taps:[],ticks:[],waterReflections:true,heroVisible:true};
-    ctx.sound=sound;sky=makeAtmosphere(ctx);lens=makeLens(ctx);cursorView=makeCursor(ctx,canvas);makeTerrain(ctx);if(typeof makeSurface==='function')makeSurface(ctx);
+    ctx.sound=sound;sky=makeAtmosphere(ctx);lens=makeLens(ctx);cursorView=makeCursor(ctx,canvas);await step(P.sky,'sky');
+    makeTerrain(ctx);if(typeof makeSurface==='function')makeSurface(ctx);await step(P.terrain,'terrain');
     ctx.occluders=world.children[0].children.filter(o=>o.isMesh&&!o.isInstancedMesh);
-    makeTree(ctx);makeMeadow(ctx);makeLife(ctx);makeWater(ctx);
+    makeTree(ctx);await step(P.tree,'tree');makeMeadow(ctx);await step(P.meadow,'meadow');makeLife(ctx);await step(P.life,'life');makeWater(ctx);
     if(typeof makeKingfisher==='function')makeKingfisher(ctx);
-    makeBlossomWind(ctx);makeFireflies(ctx);
+    makeBlossomWind(ctx);makeFireflies(ctx);await step(P.water,'water');
     ctx.waterDim={value:1};
     {const seen=new Set();world.traverse(o=>{
       const m=o.material;
@@ -16631,16 +16643,22 @@ function makeSeasons(ctx,sky,start='spring'){
         const anchor=ctx.tarnSurface.worldToLocal(ctx.headwater.center.clone());
       }
     }else trail.hidden=true;
-    vegetation();ctx.seasons=makeSeasons(ctx,sky,EMBED?'summer':'spring');controls();
+    vegetation();await step(P.veg,'vegetation');ctx.seasons=makeSeasons(ctx,sky,EMBED?'summer':'spring');controls();
     world.updateMatrixWorld(true);ctx.ticks.forEach(f=>f(0,0));sky.daylight(sun);
-    resize();running=true;
+    resize();await step(P.seasons,'seasons');
+    if(renderer.compileAsync){try{await Promise.race([renderer.compileAsync(scene,camera),new Promise(r=>setTimeout(r,2500))]);}catch(e){}}await step(P.compile,'compile');   // 着色器在后台编译，不卡画面；有的环境里它不返回，最多等 2.5 秒
+    running=true;
     window.__glen={ctx,scene,camera,renderer,sky,lens,pose,target,frameAt,render,go,dial,pick,greet,inspectPoint,riverWalk,toggleWalk,get walking(){return !!walking;}};window.glenReady=true;requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.add('ready')));   // 第一帧画好后再撤加载画面
-    message.hidden=true;render();requestAnimationFrame(tick);
+    message.hidden=true;render();marks.push(['first render',Math.round(performance.now()-t0)]);window.__loadMarks=marks;progress(1);requestAnimationFrame(tick);
     window.addEventListener('resize',resize);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resize).observe(canvas);
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();running=false;notice('Restoring the 3D view…',Infinity);});
     canvas.addEventListener('webglcontextrestored',()=>location.reload(),{once:true});
   }
-  {let started=false;const go=()=>{if(started)return;started=true;try{init();}catch(err){fail(err);}};
+  // 进度条：每一步做完时的进度（按实测耗时分配）
+  const P={sky:.06,terrain:.30,tree:.42,meadow:.56,life:.70,water:.80,veg:.86,seasons:.92,compile:.98};
+  const barFill=document.querySelector('#splash .fill'),barHead=document.querySelector('#splash .head'),barPct=document.querySelector('#splash .pct');
+  function progress(p,ahead){if(!barFill)return;barFill.style.transform='scaleX('+p+')';barHead.style.transform='translateX('+(p*100)+'cqw)';if(!ahead)barPct.textContent=String(Math.round(p*100)).padStart(2,'0')+'%';}   // ahead：只让进度条先滑过去，数字等这一步真做完再变
+  {let started=false;const go=()=>{if(started)return;started=true;init().catch(err=>fail(err));};
    requestAnimationFrame(()=>setTimeout(go,0));setTimeout(go,400);}   // 先让加载画面画出来再建场景；后台标签页不跑动画帧，400ms 后兜底照样开始
 })();
 </script>
